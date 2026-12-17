@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Moranguinho09: uma história de amor</title>
 <meta name="claude:search" content="A playable 2D pixel-art platformer that tells a love story in five chapters. The player runs and jumps through colorful levels, collects lychees, lilies and paint drops, dodges sour lemons and vinegar bottles and unlocks photo memories, with on-screen buttons for phones. It ends with a love letter, a photo album and a small drawing canvas. Retro 8-bit romance game.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c0a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -54,6 +61,8 @@ body{background-color:var(--bg);background-image:radial-gradient(#ffffff14 1px,t
 canvas.ph{display:block;width:100%;height:auto;background:#eee}
 #ctl{position:fixed;top:calc(10px + env(safe-area-inset-top));right:64px;z-index:30;height:44px;padding:0 10px;border-radius:12px;border:3px solid #000;background:#2e1442;color:#fff;font:8px 'Press Start 2P',monospace;cursor:pointer}
 .touch #ctl{background:var(--pk)}
+#fs{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:30;height:44px;padding:0 10px;border-radius:12px;border:3px solid #000;background:var(--pu);color:#fff;font:8px 'Press Start 2P',monospace;cursor:pointer;display:none}
+.canfs:not(.isfs) #fs{display:block}
 #dlg .who{align-self:flex-start;font:10px 'Press Start 2P',monospace;background:var(--pu);color:#fff;padding:6px 8px;border-radius:6px;display:none}
 #dlg .who.on{display:block}
 #dlg .tx{margin:0;font-size:clamp(17px,2.6vw,21px);line-height:1.4;min-height:2.8em;width:100%;font-weight:600}
@@ -107,6 +116,7 @@ canvas.ph{display:block;width:100%;height:auto;background:#eee}
 </div>
 <button id="mute" aria-label="Som">♪</button>
 <button id="ctl" aria-label="Mostrar ou esconder controles de toque">CONTROLES</button>
+<button id="fs" aria-label="Tela cheia">TELA CHEIA</button>
 
 <div id="dlg" class="ov" role="dialog" aria-live="polite">
   <div class="box">
@@ -276,6 +286,17 @@ function fit(){const touch=document.body.classList.contains('touch'),vw=innerWid
  cv.style.width=cw+'px';cv.style.height=ch+'px';$('wrap').style.width=cw+'px';$('wrap').style.height=ch+'px';
  K=Math.max(1,Math.min(4,Math.ceil(cw/W*(devicePixelRatio||1))));cv.width=W*K;cv.height=H*K}
 addEventListener('resize',fit);fit();
+
+/* ---------------- tela cheia ---------------- */
+const DE=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+if(!standalone&&(DE.requestFullscreen||DE.webkitRequestFullscreen))document.body.classList.add('canfs');
+async function goFull(){if(standalone||fsEl())return;try{if(DE.requestFullscreen)await DE.requestFullscreen({navigationUI:'hide'});else if(DE.webkitRequestFullscreen)DE.webkitRequestFullscreen()}catch(e){return}
+ try{if(document.body.classList.contains('touch')&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
+function fsChange(){document.body.classList.toggle('isfs',!!fsEl());setTimeout(fit,120)}
+document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
+$('fs').onclick=()=>{au();goFull();$('fs').blur()};
+if(screen.orientation)screen.orientation.addEventListener?.('change',()=>setTimeout(fit,150));
 
 /* ---------------- estado ---------------- */
 const G={state:'title',lvl:0,st:{li:0,fl:0,ti:0,de:0,ms:0},photos:new Set(),f:0,shake:0};
@@ -498,7 +519,7 @@ function initDraw(){const c=$('draw'),x=c.getContext('2d');let cl='#9b4dca',sz=6
 
 /* ---------------- início ---------------- */
 let startLvl=0;
-$('play').onclick=()=>{au();$('title').classList.remove('on');parts=[];const l=startLvl;loadLevel(l);dialog(LV[l].intro,()=>{})};
+$('play').onclick=()=>{au();if(document.body.classList.contains('touch'))goFull();$('title').classList.remove('on');parts=[];const l=startLvl;loadLevel(l);dialog(LV[l].intro,()=>{})};
 let acc=0,last=performance.now();
 function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){poll();update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 function boot(d){if(d&&d.lvl>0&&d.lvl<LV.length){startLvl=d.lvl;(d.ph||[]).forEach(p=>G.photos.add(p));if(d.st)G.st=d.st;$('play').textContent='CONTINUAR'}requestAnimationFrame(loop)}
